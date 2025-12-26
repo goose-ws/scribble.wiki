@@ -88,7 +88,7 @@ OpenAI's [ChatGPT](https://chatgpt.com/) has been an industry standard model pro
 
 ### How to get an OpenAI API Key
 
-1. Visit the [[OpenAI Platform](https://platform.openai.com/)](https://platform.openai.com/).
+1. Visit the [OpenAI Platform](https://platform.openai.com/).
 2. Sign up and go to **Settings > Billing**.
 3. Add a payment method and purchase credits.
 4. Go to **API Keys** and create a new secret key.
