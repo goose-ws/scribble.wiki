@@ -4,8 +4,12 @@ To understand the power of Scribble, it helps to see what it actually *does* wit
 
 Provided are a sample:
 
+***
+
+`prompt.txt`
+
 <details>
-<summary> prompt.txt - This is the prompt that was sent to Gemini </summary>
+<summary> This is the prompt that was sent to Gemini </summary>
 
 ```txt
 Act as a D&D Scribe and summarize the provided session transcript files.
@@ -36,9 +40,12 @@ The final output should be in a well-structured narrative style. Use Discord sty
 
 </details>
 
-<details>
+***
 
-<summary> session_transcript.txt - This is the recap that was sent to Gemini  </summary>
+`session_transcript.txt`
+
+<details>
+<summary> This is the recap that was sent to Gemini  </summary>
 
 ```txt
 [00:00:00] Himbo: Hello. Hello. Hello. Hello.
@@ -1829,9 +1836,12 @@ The final output should be in a well-structured narrative style. Use Discord sty
 
 </details>
 
-<details>
+***
 
-<summary> ssession_recap.txt - This is the summary Gemini returned </summary>
+`session_recap.txt`
+
+<details>
+<summary> This is the summary Gemini returned </summary>
 
 ## September 4, 2025 Session Recap
 
@@ -1873,6 +1883,8 @@ The battlefield is a mess of ichor, fallen gnolls, and divine light. Yeenoghu is
 *   **The Under-Elturel Battlefield:** A pitted, rocky wasteland near the River Styx.
 
 </details>
+
+***
 
 ## 1. The Input: Raw Audio Transcript
 
