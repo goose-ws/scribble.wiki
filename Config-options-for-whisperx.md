@@ -56,7 +56,7 @@ This controls the precision of the math used during transcription (Quantization)
 
 ### `WHISPER_THREADS`
 
-**Default:** All available cores (`nproc`)
+**Default:** `0` (Uses all available cores)
 **Example:** `24`
 
 The number of CPU threads dedicated to the transcription process.
@@ -98,13 +98,11 @@ Scribble uses VAD to detect *when* someone is speaking versus when there is sile
 
 ### `WHISPER_VAD_METHOD`
 
-**Default:** `pyannote`
 **Example:** `silero`
 
 The algorithm used to detect speech.
 
 * `silero`: Extremely fast and lightweight. Excellent for most standard voice recordings.
-* `pyannote`: Generally more accurate but heavier.
 
 ### `WHISPER_VAD_ONSET`
 
