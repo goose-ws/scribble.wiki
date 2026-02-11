@@ -6,7 +6,7 @@ Provided are a sample:
 
 ***
 
-`prompt.txt`
+Prompt:
 
 <details>
 <summary> This is the prompt that was sent to Gemini </summary>
