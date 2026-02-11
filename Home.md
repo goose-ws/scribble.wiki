@@ -1,116 +1,219 @@
-This guide walks you through setting up Scribble from scratch. We will cover installing the software, preparing your Discord server, and getting your AI keys.
+Here is a complete rewrite of the Wiki page.
 
-## 🐳 Phase 1: Server Setup (Docker)
-
-**This is the most critical step.** We are starting here because Scribble requires a computer or server with **[Docker](https://www.docker.com/)** and **[Docker Compose](https://docs.docker.com/compose/)** installed.
-
-### 1. Create the Folder Structure
-
-Create a new folder for your project (e.g., `scribble`). Inside, you need to create two files.
-
-**File 1**: `prompt.txt`
-Create a text file named `prompt.txt`. This contains the instructions for the AI. You can check out [the sample prompt](https://github.com/goose-ws/scribble/blob/main/prompt.txt) for an example.
-
-* *Tip:* Include the real names of your players and their character names so the AI knows who is who.
-* *Example:* "Act as a Scribe. Summarize the session. The players are Kyle (DM), Eric (Malakor), and Josh (Ragtag)..."
-
-**File 2**: `docker-compose.yaml`
-Create a `docker-compose.yaml` file, based on the [sample compose file](https://github.com/goose-ws/scribble/blob/main/docker-compose.yaml) provided. If you already have a compose file, you can just add the relevant blocks.
-
-### 2. Configure the Variables
-
-Open your `docker-compose.yaml`. You will need to edit (at a minimum) the following variables.
-*(Note: You will obtain the API Key and Webhook URL in Phases 2 and 3 below).*
-
-1. **`LLM_PROVIDER`**: Your LLM AI provider (`google`, `anthropic`, `openai`, or `ollama`).
-2. **`LLM_API_KEY`**: Paste the key you will get in **Phase 3**.
-3. **`LLM_MODEL`**: The model codename you wish you use (e.g. If using the provider `google`, you could use the model `gemini-2.5-flash`).
-4. **`DISCORD_WEBHOOK`**: Paste the URL you will get in **Phase 2**.
-5. **`WEB_PASSWORD`**: Set a password for the web UI (This is what you'll use to log in to the web interface).
-6. **`WEB_COOKIE_KEY`**: Set a random string for your session key (You don't need to know or memorize this, we just need it to be a persistent value).
-7. **`OUTPUT_VERBOSITY`**: This defines how loud you want scribble's logs to be. Options: `1` (Errors only), `2` (Errors + Warnings), `3` (Info), `4` (Verbose).
-8. **Advanced Tuning:** If you want to change how the transcription works (speed vs accuracy), refer to the [WhisperX Config Options Wiki](https://github.com/goose-ws/scribble/wiki/Config-options-for-whisperx).
+I have structured this to be the "Deep Dive" companion to the README. It removes all references to the obsolete file-based configuration (like `prompt.txt`) and focuses on the new Database/WebUI-driven workflow.
 
 ---
 
-## 📋 Phase 2: Discord Setup
+# Complete Installation & Setup Guide
 
-Now that the server is ready, we need to prepare Discord to record audio and receive the summaries.
+This guide covers the end-to-end process of setting up Scribble, from configuring your server to running your first session.
 
-### 1. Invite Craig (The Recording Bot)
+## 🐳 Phase 1: Server Preparation
 
-Scribble is designed to process recordings from **Craig**, a free and open-source recording bot for Discord.
+Scribble runs inside a Docker container. This ensures all dependencies (ffmpeg, python libraries, system tools) are isolated and don't mess with your host OS.
 
-1. Go to the [Craig Bot Website](https://craig.chat/home/).
-2. Click **"Invite Craig to your Discord Server"**.
-3. Select your server and authorize the bot.
+### 1. Prerequisites
 
-### 2. How to Record & Download
+You need a machine (Linux, Windows, or Mac) with:
 
-1. Join a Voice Channel.
-2. Type `/join` (or the appropriate Craig command) to summon Craig.
-3. When your session is done, press "Stop Recording" in the Craig DM or use the stop command.
-4. Craig will DM you a download link.
-5. **Crucial:** On the download page, choose **FLAC (Multi-track)**. This will give you a `.zip` file. **Do not unzip it.** Scribble eats the raw zip file.
+* **[[Docker Engine](https://docs.docker.com/engine/install/)](https://docs.docker.com/engine/install/)** installed.
+* **[[Docker Compose](https://docs.docker.com/compose/install/)](https://docs.docker.com/compose/install/)** installed.
+* **NVIDIA Drivers** (Optional, but highly recommended if you plan to use the GPU version).
 
-### 3. Create a Forum Channel
+### 2. Directory Setup
 
-Scribble posts summaries to a Discord **Forum Channel**. This allows each session to be its own neat "thread" rather than cluttering a single chat stream.
+Create a dedicated folder for Scribble. This will hold your configuration and your data.
 
-1. Right-click on your Discord server sidebar  **Create Channel**.
-2. Select **Forum**. Name it something like `#session-recaps`.
-3. *(Optional)* Set the layout to "List View" for a cleaner look.
+```bash
+mkdir scribble
+cd scribble
 
-### 4. Create the Webhook
+```
 
-This is the "address" Scribble uses to mail the summary to your channel.
+### 3. The Compose File
 
-1. Right-click your new Forum Channel  **Edit Channel**.
-2. Go to **Integrations**  **Webhooks**.
-3. Click **New Webhook**.
-4. Name it "Scribble Bot" (or whatever you like; you can give it a picture as well).
-5. Click **Copy Webhook URL**.
-6. **Save this URL!** You need to paste this into your `docker-compose.yaml` from **Phase 1**.
+Create a `docker-compose.yaml` file in this folder. Choose the version that matches your hardware.
 
----
+**Option A: NVIDIA GPU (Recommended)**
+*Best performance. Transcription is significantly faster.*
 
-## 🔑 Phase 3: AI Keys
+```yaml
+services:
+  scribble:
+    container_name: scribble
+    image: ghcr.io/goose-ws/scribble:cuda-latest
+    ports:
+      - 13131:13131
+    environment:
+      - TZ=America/New_York  # Set your timezone
+      - PUID=1000            # User ID to own files
+      - PGID=1000            # Group ID to own files
+    volumes:
+      - "./data:/data"       # Persistent storage for DB and audio
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+    restart: unless-stopped
 
-Scribble needs a "brain" to read your transcript and write the summary.
+```
 
-* **Action:** You need to get an API Key from Google (Free), OpenAI, or Anthropic.
-* **Guide:** Please read the [LLM AI Providers Wiki Page](https://github.com/goose-ws/scribble/wiki/LLM-AI-Providers) for instructions on how to get these keys and the differences between them.
-* **Next Step:** Once you have the key, paste it into the `LLM_API_KEY` field in your `docker-compose.yaml` from **Phase 1**. Additionally, be sure to update your `LLM_PROVIDER` and `LLM_MODEL` accordingly.
+**Option B: CPU Only**
+*Universal compatibility, but slower transcription speeds.*
 
----
+```yaml
+services:
+  scribble:
+    container_name: scribble
+    image: ghcr.io/goose-ws/scribble:cpu-latest
+    ports:
+      - 13131:13131
+    environment:
+      - TZ=America/New_York
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - "./data:/data"
+    restart: unless-stopped
 
-## 🚀 Phase 4: Launch & Use
+```
 
-### 1. Start the Container
+### 4. Launch
 
-Open your terminal (or command prompt) inside your `scribble` folder and run:
+Start the container in the background:
 
 ```bash
 docker compose up -d
 
 ```
 
-Scribble will download the necessary files (this may take a moment, the speech-to-text models are large) and start running.
+---
 
-### 2. Access the Interface
+## 🔐 Phase 2: Initial Login & Security
 
-Open your web browser and go to:
-`http://YOUR_SERVER_IP:12345`
+Scribble does not have a default password. On the very first run, it generates a secure, random temporary password.
 
-### 3. Process a Session
+1. **Find the Password:** Check the container logs.
+```bash
+docker logs scribble
 
-1. You will see an upload screen.
-2. Drag and drop the **Craig .zip file** (from **Phase 2**) into the box.
-3. Click Upload.
-4. **Wait.** Processing is a two step process that can take some time:
-* *Step 1 (Transcribing):* ~5-30 minutes **per user**, depending on audio length and available system resources (RAM, CPU Speed).
-* *Step 2 (Summarizing):* ~10-60 seconds.
+```
 
-If you want to see what Scribble is doing, the easiest way is to check the logs via `docker logs scribble` (or `docker logs scribble -f` if you want to continuously follow the logs).
 
-Once finished, Scribble will automatically post the recap to your Discord Forum!
+2. **Locate the Banner:** Scroll until you see a block that looks like this:
+```
+==================================================
+FIRST RUN - TEMPORARY PASSWORD: xxxxx-xxxxx-xxxxx
+==================================================
+
+```
+
+
+3. **Login:** Go to `http://YOUR_SERVER_IP:13131` and log in with that token.
+4. **Secure It:** Immediately go to the **Settings** page and set your own permanent WebUI Password.
+
+---
+
+## ⚙️ Phase 3: System Configuration
+
+Before processing files, you need to tell Scribble how to listen and think. Go to the **Settings** tab.
+
+### 1. Whisper (The Ears)
+
+This handles the Speech-to-Text.
+
+* **Model Size:**
+* `small`: Fast, good for clear audio. Low RAM usage.
+* `medium`: The "Goldilocks" zone. Good balance.
+* `large-v3`: Best accuracy, but requires ~4GB-8GB VRAM (or lots of RAM on CPU).
+
+
+* **Threads:**
+* **GPU Users:** Leave this at `0`.
+* **CPU Users:** Set this to the number of physical cores you want to dedicate (e.g., `4` or `8`).
+
+
+
+### 2. LLM Provider (The Brain)
+
+Scribble needs an AI to read the transcript and write the recap. Select one provider:
+
+* **Google (Gemini):** Fast and massive context window. [[Get a Key](https://aistudio.google.com/)](https://aistudio.google.com/).
+* **Anthropic (Claude):** Excellent creative writing and reasoning. [[Get a Key](https://console.anthropic.com/)](https://console.anthropic.com/).
+* **OpenAI (GPT):** The standard standard. [[Get a Key](https://platform.openai.com/)](https://platform.openai.com/).
+* **Ollama (Local):** For running local models (e.g., Llama 3) on your own hardware. Requires a separate Ollama instance running.
+
+*Enter your API Key and the Model Name (e.g., `gemini-2.0-flash` or `claude-3-5-sonnet-20240620`) and save.*
+
+---
+
+## ⚔️ Phase 4: Campaign Setup
+
+Unlike older versions of Scribble, you now manage **Campaigns** in the database. This allows you to run multiple different games (e.g., a Tuesday D&D game and a Friday Sci-Fi game) with different settings.
+
+1. Go to the **Campaigns** tab (or Settings).
+2. **Create a New Campaign.**
+3. **Name:** The display name (e.g., "Curse of Strahd").
+4. **Discord Webhook:** (See Phase 5 below).
+5. **System Prompt:** This is where you teach the AI how to write.
+* *Prompt Variables:* You can use these special tags in your prompt, and Scribble will fill them in automatically:
+* `${campaignName}`
+* `${sessionNumber}`
+* `${sessionDate}`
+
+
+* *Example Prompt:*
+> You are the chronicler for the campaign "${campaignName}".
+> Summarize the following transcript from Session {sessionDate}).
+> The players are: Alice (Cleric), Bob (Wizard)...
+> Keep the tone dark and mysterious.
+
+
+
+
+
+---
+
+## 💬 Phase 5: Discord Integration
+
+Scribble relies on **[Craig](https://craig.chat/)** for recording and **Webhooks** for posting.
+
+### 1. Recording (Craig)
+
+1. Invite [Craig](https://craig.chat/) to your server.
+2. Join a voice channel and type `/join` to start recording.
+3. When finished, Craig will DM you a download link.
+4. **IMPORTANT:** Download the **FLAC (Multi-track)** format. This gives you a `.zip` file. **Do not unzip it.**
+
+### 2. Posting (Webhooks)
+
+1. Create a **Forum Channel** in your Discord server (e.g., `#session-recaps`). Forum channels are best because Scribble creates a new thread for every session.
+2. Right-click the channel → **Edit Channel** → **Integrations** → **Webhooks**.
+3. Click **New Webhook**, name it "Scribble", and copy the **Webhook URL**.
+4. Paste this URL into your **Campaign Settings** in Scribble.
+
+---
+
+## 🚀 Phase 6: Workflow (Running a Session)
+
+1. **Upload:**
+* Go to the Scribble Dashboard.
+* Click **Upload**.
+* Select the **Campaign**.
+* **Session Number:** Check the auto-detected number (e.g., Session 5). You can override this if you are uploading old sessions out of order.
+* Drop the Craig `.zip` file and submit.
+
+
+2. **Processing:**
+* Scribble will extract the audio and transcribe each speaker individually (to ensure high accuracy).
+* It will then merge them into a master transcript.
+* Finally, it sends the transcript to your LLM to generate the recap.
+
+
+3. **Result:**
+* The recap is automatically posted to Discord.
+* You can view, edit, or regenerate the recap from the **Session Detail** page in the Web UI.
+* You can also download the full transcript or the recap as PDF/Text files.
