@@ -21,7 +21,7 @@ services:
     container_name: scribble
     restart: unless-stopped
     # ports:              <-- COMMENT THIS OUT
-    #   - "12345:5000"    <-- You don't need it exposed anymore!
+    #   - "13131:13131<-- You don't need it exposed anymore!
 
 ```
 
@@ -60,7 +60,7 @@ server {
     location / {
         resolver 127.0.0.11 valid=30s;
         set $upstream_app scribble;
-        set $upstream_port 12345;
+        set $upstream_port 13131;
         set $upstream_proto http;
         client_max_body_size 512M; # Set upload limit to reasonable size
         proxy_pass $upstream_proto://$upstream_app:$upstream_port;
